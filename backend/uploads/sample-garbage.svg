@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+    <rect width="600" height="360" fill="#0f172a"/>
+    <rect x="210" y="105" width="180" height="170" rx="12" fill="#059669"/>
+    <rect x="195" y="92" width="210" height="22" rx="6" fill="#10b981"/>
+    <circle cx="255" cy="82" r="18" fill="#cbd5e1" opacity="0.85"/>
+    <circle cx="300" cy="76" r="22" fill="#94a3b8" opacity="0.85"/>
+    <circle cx="345" cy="84" r="16" fill="#e2e8f0" opacity="0.85"/>
+    <rect x="255" y="155" width="90" height="70" rx="6" fill="#064e3b" opacity="0.5"/>
+    <text x="300" y="320" fill="#e2e8f0" font-size="20" font-family="Segoe UI, sans-serif" text-anchor="middle" font-weight="bold">Overflowing Garbage Bin Evidence</text>
+  </svg>

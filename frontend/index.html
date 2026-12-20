@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CivicConnect — Smart Citizen Dashboard</title>
+  <title>CivicConnect — Citizen Dashboard</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,78 +11,96 @@
   <div class="app-container">
     <div id="sidebar-overlay" class="sidebar-overlay"></div>
 
+    <!-- Connected Navigation Sidebar -->
     <aside id="app-sidebar" class="sidebar">
       <div class="sidebar-header">
         <div class="brand">
           <span class="brand-icon">🏛️</span>
           <div>
             <div class="brand-name">CivicConnect</div>
-            <span class="brand-badge">Phase 1</span>
+            <span class="brand-badge">v2.0 Full-Stack</span>
           </div>
         </div>
       </div>
 
       <nav class="sidebar-nav">
-        <a href="#dashboard" class="nav-item active">
+        <div class="nav-section-label">Connected Portals</div>
+        <a href="./index.html" data-portal-link="citizen" class="nav-item active">
           <span>📊</span>
           <span>Citizen Dashboard</span>
+          <span class="nav-badge nav-badge-live">Live</span>
         </a>
-        <div class="nav-item disabled" title="Planned for Phase 2 (Spring Boot + MySQL)">
+        <a href="./admin.html" data-portal-link="admin" class="nav-item">
           <span>🛡️</span>
           <span>Admin Portal</span>
-          <span class="nav-badge">Phase 2</span>
-        </div>
-        <div class="nav-item disabled" title="Planned for Phase 2 (Department Staff Workflow)">
+          <span class="nav-badge nav-badge-live">Live</span>
+        </a>
+        <a href="./staff.html" data-portal-link="staff" class="nav-item">
           <span>👷</span>
           <span>Staff Portal</span>
-          <span class="nav-badge">Phase 2</span>
-        </div>
+          <span class="nav-badge nav-badge-live">Live</span>
+        </a>
+        <hr class="nav-divider">
+        <a href="./login.html" data-portal-link="login" class="nav-item">
+          <span>🔐</span>
+          <span>Login / Register</span>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
         <div class="demo-indicator">
-          <span class="pulsing-dot"></span>
-          <span>Demo Local Storage</span>
+          <span id="backend-status-dot" class="pulsing-dot"></span>
+          <span id="backend-status-text">Checking backend...</span>
         </div>
-        <button id="reset-demo-btn" class="btn-sidebar-reset" title="Reset complaints to sample demo state">
-          <span>🔄</span> Reset Demo Data
+        <button id="refresh-data-btn" type="button" class="btn-sidebar-reset">
+          <span>🔄</span> Refresh Live Data
         </button>
       </div>
     </aside>
 
+    <!-- Main Content -->
     <div class="main-wrapper">
       <header class="top-header">
         <div class="header-left">
-          <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle navigation menu">
-            ☰
-          </button>
+          <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle navigation menu">☰</button>
           <div class="header-title">Citizen Grievance Portal</div>
         </div>
 
         <div class="header-right">
-          <button id="open-report-btn" class="btn btn-primary">
+          <button id="open-report-btn" type="button" class="btn btn-primary">
             <span>➕</span> Report an Issue
           </button>
-          <div class="user-profile-badge">
-            <div class="user-avatar">JD</div>
-            <div class="user-info">
-              <span class="user-name">John Doe (Citizen)</span>
-              <span class="user-role">Resident Voter</span>
-            </div>
+          <div id="user-header-area" class="header-user-area">
+            <a href="./login.html" data-portal-link="login" class="btn btn-secondary btn-sm">Sign In / Register</a>
           </div>
         </div>
       </header>
 
       <main class="dashboard-content">
+        <div id="offline-banner" class="offline-banner hidden">
+          ⚠️ <strong>Backend Server Offline:</strong> Live API & SQLite database connect karne ke liye project folder me <code>start-civicconnect.bat</code> ya <code>node server.js</code> run karein, aur <code>http://localhost:3000</code> kholein.
+        </div>
+
         <section class="page-intro">
-          <h1 class="page-title">Citizen Grievance Dashboard</h1>
-          <p class="page-subtitle">Report public infrastructure and civic issues in your area, and track resolution in real time.</p>
+          <div class="page-intro-row">
+            <div>
+              <h1 class="page-title">Citizen Grievance Dashboard</h1>
+              <p class="page-subtitle">Report civic issues with photo evidence, and track department assignment & resolution live.</p>
+            </div>
+          </div>
         </section>
 
-        <section class="stats-grid">
+        <!-- View Tabs -->
+        <div class="view-tabs" role="tablist">
+          <button id="tab-all-complaints" type="button" class="view-tab active">All Public Grievances</button>
+          <button id="tab-my-complaints" type="button" class="view-tab">My Submitted Complaints</button>
+        </div>
+
+        <!-- Live Stats Grid -->
+        <section class="stats-grid stats-grid-5">
           <div class="stat-card stat-card-total">
             <div class="stat-content">
-              <span class="stat-label">Total Complaints</span>
+              <span class="stat-label">Total</span>
               <span id="stat-total" class="stat-number">0</span>
             </div>
             <div class="stat-icon">📋</div>
@@ -94,6 +112,14 @@
               <span id="stat-pending" class="stat-number">0</span>
             </div>
             <div class="stat-icon">⏳</div>
+          </div>
+
+          <div class="stat-card stat-card-assigned">
+            <div class="stat-content">
+              <span class="stat-label">Assigned</span>
+              <span id="stat-assigned" class="stat-number">0</span>
+            </div>
+            <div class="stat-icon">🏢</div>
           </div>
 
           <div class="stat-card stat-card-inprogress">
@@ -113,15 +139,16 @@
           </div>
         </section>
 
+        <!-- Search & Filters -->
         <section class="filter-section">
           <div class="filter-bar">
             <div class="search-box">
               <span class="search-icon">🔍</span>
-              <input 
-                type="text" 
-                id="search-input" 
-                class="search-input" 
-                placeholder="Search by Complaint ID, title, category, or location..."
+              <input
+                type="text"
+                id="search-input"
+                class="search-input"
+                placeholder="Search by Complaint ID, title, category, location, department..."
                 aria-label="Search complaints"
               >
             </div>
@@ -139,11 +166,21 @@
               <select id="filter-status" class="filter-select" aria-label="Filter by Status">
                 <option value="All">All Statuses</option>
                 <option value="Pending">⏳ Pending</option>
+                <option value="Assigned">🏢 Assigned</option>
                 <option value="In Progress">⚙️ In Progress</option>
                 <option value="Resolved">✅ Resolved</option>
+                <option value="Rejected">❌ Rejected</option>
               </select>
 
-              <button id="clear-filters-btn" class="btn btn-secondary btn-sm" title="Clear all active filters">
+              <select id="filter-priority" class="filter-select" aria-label="Filter by Priority">
+                <option value="All">All Priorities</option>
+                <option value="Critical">🔴 Critical</option>
+                <option value="High">🟠 High</option>
+                <option value="Medium">🔵 Medium</option>
+                <option value="Low">⚪ Low</option>
+              </select>
+
+              <button id="clear-filters-btn" type="button" class="btn btn-secondary btn-sm">
                 Clear Filters
               </button>
             </div>
@@ -151,13 +188,14 @@
 
           <div class="filter-status-row">
             <span id="results-count">Loading complaints...</span>
-            <span>Tip: Click any complaint card to view complete issue details and photo</span>
+            <span>Tip: Click any card to view assigned department, photos & full tracking timeline</span>
           </div>
         </section>
 
+        <!-- Complaint Cards Grid -->
         <section>
           <div class="section-header">
-            <h2 class="section-title">Recent Public Grievances</h2>
+            <h2 class="section-title">Public Grievances & Live Status</h2>
           </div>
           <div id="complaint-list-container" class="complaint-grid"></div>
         </section>
@@ -165,11 +203,12 @@
     </div>
   </div>
 
+  <!-- Report Complaint Modal -->
   <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
         <h3 id="report-modal-title">Report a Civic Complaint</h3>
-        <button id="close-report-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
+        <button id="close-report-modal" type="button" class="modal-close-btn" aria-label="Close modal">&times;</button>
       </div>
 
       <div class="modal-body">
@@ -177,84 +216,56 @@
 
         <form id="complaint-form" novalidate>
           <div class="form-group">
-            <label for="input-title" class="form-label">
-              Complaint Title <span class="required-star">*</span>
-            </label>
-            <input 
-              type="text" 
-              id="input-title" 
-              class="form-control" 
-              placeholder="e.g. Broken water pipeline on main road"
-              maxlength="100"
-              required
-            >
+            <label for="input-title" class="form-label">Complaint Title <span class="required-star">*</span></label>
+            <input type="text" id="input-title" class="form-control" placeholder="e.g. Broken water pipeline on main road" maxlength="100" required>
             <span id="title-error" class="field-error hidden"></span>
-            <small class="form-hint">Brief summary of the issue (minimum 5 characters)</small>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="input-category" class="form-label">Category <span class="required-star">*</span></label>
+              <select id="input-category" class="form-control" required>
+                <option value="">-- Select Category --</option>
+                <option value="Road Damage">Road Damage</option>
+                <option value="Garbage">Garbage</option>
+                <option value="Streetlight">Streetlight</option>
+                <option value="Water Leakage">Water Leakage</option>
+                <option value="Other">Other</option>
+              </select>
+              <span id="category-error" class="field-error hidden"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="input-priority" class="form-label">Urgency / Priority</label>
+              <select id="input-priority" class="form-control">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical (Emergency)</option>
+              </select>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="input-category" class="form-label">
-              Category <span class="required-star">*</span>
-            </label>
-            <select id="input-category" class="form-control" required>
-              <option value="">-- Select Category --</option>
-              <option value="Road Damage">Road Damage (Potholes, Broken Pavements)</option>
-              <option value="Garbage">Garbage (Overflowing Dumpsters, Uncleaned Streets)</option>
-              <option value="Streetlight">Streetlight (Fused Bulbs, Broken Poles)</option>
-              <option value="Water Leakage">Water Leakage (Pipeline Burst, Contaminated Supply)</option>
-              <option value="Other">Other Civic Issues</option>
-            </select>
-            <span id="category-error" class="field-error hidden"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="input-location" class="form-label">
-              Location / Landmark <span class="required-star">*</span>
-            </label>
-            <input 
-              type="text" 
-              id="input-location" 
-              class="form-control" 
-              placeholder="e.g. Near Community Hall, Sector 12, MG Road"
-              maxlength="150"
-              required
-            >
+            <label for="input-location" class="form-label">Location / Landmark <span class="required-star">*</span></label>
+            <input type="text" id="input-location" class="form-control" placeholder="e.g. Near Community Hall, Sector 12, MG Road" maxlength="150" required>
             <span id="location-error" class="field-error hidden"></span>
-            <small class="form-hint">Accurate address or nearest landmark</small>
           </div>
 
           <div class="form-group">
-            <label for="input-description" class="form-label">
-              Detailed Description <span class="required-star">*</span>
-            </label>
-            <textarea 
-              id="input-description" 
-              class="form-control" 
-              rows="4" 
-              placeholder="Describe the issue in detail, how long it has been persisting, and how it impacts the area..."
-              maxlength="1000"
-              required
-            ></textarea>
+            <label for="input-description" class="form-label">Detailed Description <span class="required-star">*</span></label>
+            <textarea id="input-description" class="form-control" rows="4" placeholder="Describe the issue clearly so the department team can act quickly..." maxlength="1000" required></textarea>
             <span id="description-error" class="field-error hidden"></span>
-            <small class="form-hint">Minimum 10 characters</small>
           </div>
 
           <div class="form-group">
-            <label class="form-label">
-              Photo Evidence <small>(Optional — JPG, PNG, WebP up to 2MB)</small>
-            </label>
+            <label class="form-label">Photo Evidence <small>(Optional — JPG, PNG, WebP up to 2MB, stored on backend disk)</small></label>
             <div class="photo-upload-box">
-              <input 
-                type="file" 
-                id="input-photo" 
-                class="file-input" 
-                accept="image/jpeg,image/png,image/webp,image/jpg"
-                capture="environment"
-              >
+              <input type="file" id="input-photo" class="file-input" accept="image/jpeg,image/png,image/webp,image/jpg" capture="environment">
               <label for="input-photo" class="photo-upload-label">
                 <span class="photo-upload-icon">📷</span>
-                <span class="photo-upload-title">Click to upload photo or capture with camera</span>
-                <small class="form-hint">Images are automatically resized for local demo storage</small>
+                <span class="photo-upload-title">Click to select photo or capture with camera</span>
+                <small class="form-hint">Uploaded via multipart/form-data to backend `/uploads/`</small>
               </label>
             </div>
             <span id="photo-error" class="field-error hidden"></span>
@@ -263,7 +274,7 @@
               <img id="photo-preview-img" src="" alt="Selected photo preview" class="photo-preview-thumb">
               <div class="photo-preview-info">
                 <span id="photo-preview-name" class="photo-preview-name"></span>
-                <small class="form-hint">Ready for submission</small>
+                <small class="form-hint">Ready for server upload</small>
               </div>
               <button type="button" id="remove-photo-btn" class="btn-remove-photo">Remove</button>
             </div>
@@ -273,41 +284,22 @@
 
       <div class="modal-footer">
         <button type="button" id="cancel-report-btn" class="btn btn-secondary">Cancel</button>
-        <button type="submit" form="complaint-form" id="submit-report-btn" class="btn btn-primary">
-          Submit Complaint
-        </button>
+        <button type="submit" form="complaint-form" id="submit-report-btn" class="btn btn-primary">Submit Complaint</button>
       </div>
     </div>
   </div>
 
+  <!-- Details & Status Timeline Modal -->
   <div id="details-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
     <div class="modal-dialog modal-dialog-large">
       <div class="modal-header">
-        <h3 id="details-modal-title">Complaint Tracking & Details</h3>
-        <button id="close-details-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
+        <h3 id="details-modal-title">Complaint Tracking & Audit Timeline</h3>
+        <button id="close-details-modal" type="button" class="modal-close-btn" aria-label="Close modal">&times;</button>
       </div>
       <div id="details-modal-body" class="modal-body"></div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('details-modal').classList.add('hidden'); document.body.classList.remove('modal-open');">
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div id="reset-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
-    <div class="modal-dialog modal-dialog-sm">
-      <div class="modal-header">
-        <h3 id="reset-modal-title">Reset Demo Data?</h3>
-        <button id="close-reset-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="margin-bottom: 0.75rem;">Kya aap sach me demo complaints ko initial state par restore karna chahte hain?</p>
-        <p style="font-size: 0.85rem; color: #ef4444;">⚠️ Is action se aapki add ki hui sabhi nayi complaints delete ho jayengi aur standard 4 sample complaints wapas set ho jayengi.</p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="cancel-reset-btn" class="btn btn-secondary">Cancel</button>
-        <button type="button" id="confirm-reset-btn" class="btn btn-danger">Yes, Reset Data</button>
+        <div id="details-modal-actions"></div>
+        <button id="close-details-footer-btn" type="button" class="btn btn-secondary">Close</button>
       </div>
     </div>
   </div>

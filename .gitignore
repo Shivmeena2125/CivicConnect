@@ -1,9 +1,25 @@
+# OS files
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Node dependencies & logs
 node_modules/
 *.log
+
+# IDE folders
 .vscode/
 .idea/
+
+# Temporary & build outputs
 dist/
 tmp/
+
+# Runtime SQLite database, JWT secret & user-uploaded test photos
+backend/db/*.db
+backend/db/*.db-journal
+backend/db/*.db-wal
+backend/db/.jwt-secret
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/sample-*.svg

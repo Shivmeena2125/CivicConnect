@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+    <rect width="600" height="360" fill="#0f172a"/>
+    <polygon points="377,84 220,310 534,310" fill="#fef08a" opacity="0.22"/>
+    <rect x="285" y="90" width="16" height="220" fill="#64748b"/>
+    <path d="M293 95 Q293 65 340 65 L370 65" fill="none" stroke="#94a3b8" stroke-width="12" stroke-linecap="round"/>
+    <rect x="355" y="65" width="44" height="18" rx="6" fill="#fef08a"/>
+    <circle cx="377" cy="83" r="14" fill="#fde047"/>
+    <text x="300" y="330" fill="#dcfce7" font-size="19" font-family="Segoe UI, sans-serif" text-anchor="middle" font-weight="bold">Streetlights Restored — Resolution Proof</text>
+  </svg>

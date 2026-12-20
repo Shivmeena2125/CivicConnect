@@ -1,18 +1,26 @@
-// SVG placeholder images for sample data (Lightweight Data URIs)
-const sampleRoadSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="%23334155"/><rect y="130" width="400" height="40" fill="%23475569"/><line x1="20" y1="150" x2="100" y2="150" stroke="%23fbbf24" stroke-width="6" stroke-dasharray="16,16"/><line x1="140" y1="150" x2="260" y2="150" stroke="%23fbbf24" stroke-width="6" stroke-dasharray="16,16"/><line x1="300" y1="150" x2="380" y2="150" stroke="%23fbbf24" stroke-width="6" stroke-dasharray="16,16"/><ellipse cx="200" cy="180" rx="60" ry="25" fill="%231e293b"/><text x="200" y="240" fill="%23f8fafc" font-size="16" font-family="sans-serif" text-anchor="middle" font-weight="bold">Road Damage Evidence</text></svg>';
-
-const sampleGarbageSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="%231e293b"/><rect x="130" y="90" width="140" height="150" rx="8" fill="%2310b981"/><path d="M120 90 L280 90" stroke="%23059669" stroke-width="8" stroke-linecap="round"/><circle cx="160" cy="150" r="12" fill="%23ffffff" opacity="0.4"/><circle cx="200" cy="150" r="12" fill="%23ffffff" opacity="0.4"/><circle cx="240" cy="150" r="12" fill="%23ffffff" opacity="0.4"/><text x="200" y="275" fill="%23f8fafc" font-size="16" font-family="sans-serif" text-anchor="middle" font-weight="bold">Overflowing Bin Evidence</text></svg>';
+/**
+ * CivicConnect — Frontend Configuration
+ *
+ * Automatically connects to the Node.js REST API on the same origin
+ * (`http://localhost:3000/api`) when served by the backend server.
+ */
 
 export const CONFIG = {
   APP_NAME: 'CivicConnect',
-  VERSION: '1.0.0',
+  VERSION: '2.0.0',
   STORAGE_KEY: 'civicconnect_complaints_v1',
-  
-  MAX_IMAGE_SIZE_BYTES: 2 * 1024 * 1024,
+  TOKEN_KEY: 'civicconnect_jwt_token',
+  USER_KEY: 'civicconnect_current_user',
+
+  // API base path (same origin works seamlessly on localhost:3000 or deployed domain)
+  API_BASE_URL: '/api',
+
+  // Image handling limits (must match backend/config.js)
+  MAX_IMAGE_SIZE_BYTES: 2 * 1024 * 1024, // 2MB
   ALLOWED_IMAGE_TYPES: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
-  MAX_CANVAS_DIMENSION: 800,
-  CANVAS_QUALITY: 0.75,
-  
+  MAX_CANVAS_DIMENSION: 1200,
+  CANVAS_QUALITY: 0.8,
+
   CATEGORIES: [
     'Road Damage',
     'Garbage',
@@ -20,53 +28,53 @@ export const CONFIG = {
     'Water Leakage',
     'Other'
   ],
-  
+
+  PRIORITIES: ['Low', 'Medium', 'High', 'Critical'],
+
   STATUSES: {
     PENDING: 'Pending',
+    ASSIGNED: 'Assigned',
     IN_PROGRESS: 'In Progress',
-    RESOLVED: 'Resolved'
+    RESOLVED: 'Resolved',
+    REJECTED: 'Rejected'
   },
-  
-  SAMPLE_COMPLAINTS: [
-    {
-      id: 'CC-2026-1001',
-      title: 'Deep Pothole near City Hospital Gate 2',
-      category: 'Road Damage',
-      location: 'MG Road, Near City Civil Hospital',
-      description: 'A deep pothole has formed in the middle of the road causing severe traffic slowdown and multiple two-wheeler skids. Needs urgent asphalt patching.',
-      status: 'Pending',
-      createdAt: '2026-10-24T09:30:00.000Z',
-      photoUrl: sampleRoadSvg
-    },
-    {
-      id: 'CC-2026-1002',
-      title: 'Overflowing Community Garbage Dumpster',
-      category: 'Garbage',
-      location: 'Sector 4 Central Market, Opp. Post Office',
-      description: 'Municipal garbage bin has not been cleared for over 4 days. Waste is overflowing onto the pedestrian pathway creating health hazards and bad odor.',
-      status: 'In Progress',
-      createdAt: '2026-10-25T14:15:00.000Z',
-      photoUrl: sampleGarbageSvg
-    },
-    {
-      id: 'CC-2026-1003',
-      title: 'Non-Functional Streetlights on Main Crossing',
-      category: 'Streetlight',
-      location: 'Ring Road Crossing 7, Near Metro Pillar 142',
-      description: 'Three consecutive street lights have been broken for a week. The stretch is completely dark at night and risky for pedestrians and vehicles.',
-      status: 'Resolved',
-      createdAt: '2026-10-22T18:45:00.000Z',
-      photoUrl: null
-    },
-    {
-      id: 'CC-2026-1004',
-      title: 'Clean Water Main Pipeline Leakage',
-      category: 'Water Leakage',
-      location: 'Block B Residential Park, Water Tank Road',
-      description: 'Fresh drinking water is leaking from the underground main supply valve since yesterday morning. Thousands of liters of water are getting wasted continuously.',
-      status: 'Pending',
-      createdAt: '2026-10-26T08:00:00.000Z',
-      photoUrl: null
-    }
-  ]
+
+  ROLES: {
+    CITIZEN: 'ROLE_CITIZEN',
+    STAFF: 'ROLE_STAFF',
+    ADMIN: 'ROLE_ADMIN'
+  },
+
+  // Helpful category -> department code mapping for Admin assignment UX
+  CATEGORY_DEPT_CODE_MAP: {
+    'Road Damage': 'PWD',
+    'Garbage': 'SAN',
+    'Streetlight': 'ELEC',
+    'Water Leakage': 'WATER',
+    'Other': 'PWD'
+  }
 };
+
+/**
+ * Helper to resolve clean page links regardless of whether the user opened
+ * `/` (`/admin`, `/staff`, `/login`) OR `/frontend/index.html`.
+ */
+export function getPortalUrl(portal) {
+  const inFrontendDir = window.location.pathname.includes('/frontend/');
+  if (inFrontendDir) {
+    const map = {
+      citizen: './index.html',
+      admin: './admin.html',
+      staff: './staff.html',
+      login: './login.html'
+    };
+    return map[portal] || './index.html';
+  }
+  const map = {
+    citizen: '/',
+    admin: '/admin',
+    staff: '/staff',
+    login: '/login'
+  };
+  return map[portal] || '/';
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CivicConnect — Sign In / Register</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="auth-page-body">
+
+  <div class="auth-shell">
+    <!-- Left Hero + Clearly Labeled Demo Credentials -->
+    <div class="auth-hero">
+      <div>
+        <div class="brand">
+          <span class="brand-icon">🏛️</span>
+          <div>
+            <div class="brand-name">CivicConnect</div>
+            <span class="brand-badge">v2.0 Full-Stack</span>
+          </div>
+        </div>
+        <h1>Smart Public Issue Reporting & Resolution</h1>
+        <p>Unified backend platform connecting Citizens, Municipal Admins, and Department Field Staff with real SQLite storage, JWT authentication, and disk photo uploads.</p>
+
+        <div class="demo-accounts-panel">
+          <h3>Quick-Fill Demo Accounts (Click to Autofill)</h3>
+          <div class="demo-fill-list">
+            <button type="button" class="demo-fill-btn" data-fill-email="citizen@civicconnect.local" data-fill-password="Citizen@123">
+              <span>👤 Citizen — Aarav Verma</span>
+              <small>citizen@civicconnect.local</small>
+            </button>
+            <button type="button" class="demo-fill-btn" data-fill-email="admin@civicconnect.local" data-fill-password="Admin@123">
+              <span>🛡️ Municipal Admin</span>
+              <small>admin@civicconnect.local</small>
+            </button>
+            <button type="button" class="demo-fill-btn" data-fill-email="pwd.staff@civicconnect.local" data-fill-password="Staff@123">
+              <span>🚧 Staff — PWD (Roads)</span>
+              <small>pwd.staff@civicconnect.local</small>
+            </button>
+            <button type="button" class="demo-fill-btn" data-fill-email="garbage.staff@civicconnect.local" data-fill-password="Staff@123">
+              <span>🗑️ Staff — Sanitation</span>
+              <small>garbage.staff@civicconnect.local</small>
+            </button>
+            <button type="button" class="demo-fill-btn" data-fill-email="light.staff@civicconnect.local" data-fill-password="Staff@123">
+              <span>💡 Staff — Electrical</span>
+              <small>light.staff@civicconnect.local</small>
+            </button>
+            <button type="button" class="demo-fill-btn" data-fill-email="water.staff@civicconnect.local" data-fill-password="Staff@123">
+              <span>🚰 Staff — Water Supply</span>
+              <small>water.staff@civicconnect.local</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-indicator" style="margin-top:1.5rem;margin-bottom:0;">
+        <span id="backend-status-dot" class="pulsing-dot"></span>
+        <span id="backend-status-text" style="font-size:0.82rem;color:#cbd5e1;">Checking backend...</span>
+      </div>
+    </div>
+
+    <!-- Right Auth Forms -->
+    <div class="auth-panel">
+      <div class="view-tabs" style="width:100%;justify-content:center;">
+        <button id="tab-login" type="button" class="view-tab active" style="flex:1;">Sign In</button>
+        <button id="tab-register" type="button" class="view-tab" style="flex:1;">Citizen Register</button>
+      </div>
+
+      <div id="auth-alert" class="form-alert form-alert-error hidden" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email" class="form-label">Email Address</label>
+          <input id="login-email" type="email" class="form-control" placeholder="name@civicconnect.local" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password" class="form-label">Password</label>
+          <input id="login-password" type="password" class="form-control" placeholder="Enter your password" required>
+        </div>
+        <button id="login-submit-btn" type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+
+      <!-- Register Form (always creates ROLE_CITIZEN) -->
+      <form id="register-form" class="hidden">
+        <div class="form-group">
+          <label for="reg-name" class="form-label">Full Name *</label>
+          <input id="reg-name" type="text" class="form-control" placeholder="e.g. Rahul Sharma" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-email" class="form-label">Email Address *</label>
+          <input id="reg-email" type="email" class="form-control" placeholder="rahul@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-phone" class="form-label">Phone Number (Optional)</label>
+          <input id="reg-phone" type="text" class="form-control" placeholder="9876543210">
+        </div>
+        <div class="form-group">
+          <label for="reg-password" class="form-label">Password *</label>
+          <input id="reg-password" type="password" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+        </div>
+        <button id="reg-submit-btn" type="submit" class="btn btn-primary" style="width:100%;">Create Citizen Account</button>
+        <small class="form-hint" style="margin-top:0.5rem;">Note: Staff & Admin accounts are managed securely by Municipal Admin.</small>
+      </form>
+
+      <a href="./index.html" data-portal-link="citizen" class="auth-back-link">← Continue browsing Public Citizen Dashboard</a>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/loginApp.js"></script>
+</body>
+</html>

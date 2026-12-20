@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CivicConnect — Municipal Admin Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <!-- Admin Sidebar -->
+    <aside id="app-sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">🛡️</span>
+          <div>
+            <div class="brand-name">CivicConnect</div>
+            <span class="brand-badge">Admin Portal</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Admin Sections</div>
+        <button type="button" class="nav-item active" data-admin-tab="overview">
+          <span>📈</span><span>Overview & Analytics</span>
+        </button>
+        <button type="button" class="nav-item" data-admin-tab="complaints">
+          <span>📋</span><span>Manage Complaints</span>
+        </button>
+        <button type="button" class="nav-item" data-admin-tab="departments">
+          <span>🏢</span><span>Departments</span>
+        </button>
+        <button type="button" class="nav-item" data-admin-tab="users">
+          <span>👥</span><span>Staff & Citizens</span>
+        </button>
+
+        <hr class="nav-divider">
+        <div class="nav-section-label">Switch Portal</div>
+        <a href="./index.html" data-portal-link="citizen" class="nav-item">
+          <span>📊</span><span>Citizen Dashboard</span>
+        </a>
+        <a href="./staff.html" data-portal-link="staff" class="nav-item">
+          <span>👷</span><span>Staff Portal</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-indicator">
+          <span id="backend-status-dot" class="pulsing-dot"></span>
+          <span id="backend-status-text">Checking backend...</span>
+        </div>
+        <button id="reset-demo-btn" type="button" class="btn-sidebar-reset">
+          <span>🔄</span> Reset Demo Database
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle navigation menu">☰</button>
+          <div class="header-title">Municipal Admin Control Center</div>
+        </div>
+        <div class="header-right">
+          <button id="admin-refresh-btn" type="button" class="btn btn-secondary btn-sm">🔄 Refresh</button>
+          <div id="user-header-area" class="header-user-area"></div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <!-- RBAC Auth Gate (shown when not logged in as ROLE_ADMIN) -->
+        <div id="admin-auth-gate" class="auth-gate hidden"></div>
+
+        <!-- Protected Admin Workspace -->
+        <div id="admin-workspace" class="hidden">
+          <!-- TAB 1: Overview & Analytics -->
+          <div data-admin-panel="overview">
+            <section class="page-intro">
+              <h1 class="page-title">Municipal Overview & Analytics</h1>
+              <p class="page-subtitle">Monitor city-wide grievances, resolution rates, department workloads, and live audit trail.</p>
+            </section>
+
+            <section class="stats-grid stats-grid-6">
+              <div class="stat-card stat-card-total">
+                <div class="stat-content">
+                  <span class="stat-label">Total</span>
+                  <span id="stat-total" class="stat-number">0</span>
+                </div>
+                <div class="stat-icon">📋</div>
+              </div>
+              <div class="stat-card stat-card-pending">
+                <div class="stat-content">
+                  <span class="stat-label">Unassigned</span>
+                  <span id="stat-unassigned" class="stat-number">0</span>
+                </div>
+                <div class="stat-icon">⚠️</div>
+              </div>
+              <div class="stat-card stat-card-assigned">
+                <div class="stat-content">
+                  <span class="stat-label">Assigned</span>
+                  <span id="stat-assigned" class="stat-number">0</span>
+                </div>
+                <div class="stat-icon">🏢</div>
+              </div>
+              <div class="stat-card stat-card-inprogress">
+                <div class="stat-content">
+                  <span class="stat-label">In Progress</span>
+                  <span id="stat-inprogress" class="stat-number">0</span>
+                </div>
+                <div class="stat-icon">⚙️</div>
+              </div>
+              <div class="stat-card stat-card-resolved">
+                <div class="stat-content">
+                  <span class="stat-label">Resolved</span>
+                  <span id="stat-resolved" class="stat-number">0</span>
+                </div>
+                <div class="stat-icon">✅</div>
+              </div>
+              <div class="stat-card stat-card-rate">
+                <div class="stat-content">
+                  <span class="stat-label">Resolution %</span>
+                  <span id="stat-resolution-rate" class="stat-number">0%</span>
+                </div>
+                <div class="stat-icon">📈</div>
+              </div>
+            </section>
+
+            <div class="analytics-grid">
+              <div class="panel-card">
+                <h3 class="panel-card-title">Complaints by Category</h3>
+                <div id="chart-by-category"></div>
+              </div>
+              <div class="panel-card">
+                <h3 class="panel-card-title">Department Workload (Resolved / Total)</h3>
+                <div id="chart-by-department"></div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="panel-card-title">Recent Live Audit Trail (All Portals)</h3>
+              <div id="admin-recent-logs" class="audit-log-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Manage & Assign Complaints -->
+          <div data-admin-panel="complaints" class="hidden">
+            <section class="page-intro">
+              <h1 class="page-title">Manage & Assign Complaints</h1>
+              <p class="page-subtitle">Review incoming citizen grievances, set priority, assign to departments & staff officers, or remove spam entries.</p>
+            </section>
+
+            <section class="filter-section">
+              <div class="filter-bar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span>
+                  <input id="admin-search-input" type="text" class="search-input" placeholder="Search ID, title, location, citizen, department...">
+                </div>
+                <div class="filter-group">
+                  <select id="admin-filter-category" class="filter-select">
+                    <option value="All">All Categories</option>
+                    <option value="Road Damage">Road Damage</option>
+                    <option value="Garbage">Garbage</option>
+                    <option value="Streetlight">Streetlight</option>
+                    <option value="Water Leakage">Water Leakage</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <select id="admin-filter-status" class="filter-select">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                  <select id="admin-filter-dept" class="filter-select">
+                    <option value="All">All Departments</option>
+                  </select>
+                  <button id="admin-clear-filters-btn" type="button" class="btn btn-secondary btn-sm">Clear</button>
+                </div>
+              </div>
+              <div class="filter-status-row">
+                <span id="admin-complaints-count">0 complaints</span>
+                <span>Tip: Click "Assign" to route a complaint directly to a Department Staff queue</span>
+              </div>
+            </section>
+
+            <div class="panel-card">
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID / Date</th>
+                      <th>Title & Location</th>
+                      <th>Category & Priority</th>
+                      <th>Status</th>
+                      <th>Assigned To</th>
+                      <th>Citizen</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-complaints-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Departments -->
+          <div data-admin-panel="departments" class="hidden">
+            <section class="page-intro">
+              <h1 class="page-title">Municipal Departments</h1>
+              <p class="page-subtitle">View active departments and add new departments for future grievance routing.</p>
+            </section>
+
+            <div class="panel-card">
+              <h3 class="panel-card-title">Add New Department</h3>
+              <form id="add-department-form" class="inline-form-grid">
+                <div>
+                  <label class="form-label" for="dept-name-input">Department Name *</label>
+                  <input id="dept-name-input" type="text" class="form-control" placeholder="e.g. Drainage & Sewage" required>
+                </div>
+                <div>
+                  <label class="form-label" for="dept-code-input">Short Code *</label>
+                  <input id="dept-code-input" type="text" class="form-control" placeholder="e.g. DRAIN" maxlength="15" required>
+                </div>
+                <div>
+                  <label class="form-label" for="dept-head-input">Head Officer</label>
+                  <input id="dept-head-input" type="text" class="form-control" placeholder="e.g. Er. Manoj Verma">
+                </div>
+                <div>
+                  <label class="form-label" for="dept-email-input">Contact Email</label>
+                  <input id="dept-email-input" type="email" class="form-control" placeholder="drain@civicconnect.local">
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">+ Add Department</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Department Name</th>
+                      <th>Head Officer</th>
+                      <th>Email</th>
+                      <th>Active Staff</th>
+                      <th>Assigned Issues</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-departments-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: Staff & Citizens -->
+          <div data-admin-panel="users" class="hidden">
+            <section class="page-intro">
+              <h1 class="page-title">Staff & Registered Citizens</h1>
+              <p class="page-subtitle">Create new Department Staff logins, toggle account status, and track task workloads.</p>
+            </section>
+
+            <div class="panel-card">
+              <h3 class="panel-card-title">Add New Department Staff Account</h3>
+              <form id="add-staff-form" class="inline-form-grid">
+                <div>
+                  <label class="form-label" for="staff-name-input">Full Name *</label>
+                  <input id="staff-name-input" type="text" class="form-control" placeholder="e.g. Amit Kumar" required>
+                </div>
+                <div>
+                  <label class="form-label" for="staff-email-input">Email *</label>
+                  <input id="staff-email-input" type="email" class="form-control" placeholder="amit@civicconnect.local" required>
+                </div>
+                <div>
+                  <label class="form-label" for="staff-phone-input">Phone</label>
+                  <input id="staff-phone-input" type="text" class="form-control" placeholder="9876543210">
+                </div>
+                <div>
+                  <label class="form-label" for="staff-dept-select">Department *</label>
+                  <select id="staff-dept-select" class="form-control" required></select>
+                </div>
+                <div>
+                  <label class="form-label" for="staff-password-input">Temp Password *</label>
+                  <input id="staff-password-input" type="password" class="form-control" placeholder="Min 6 chars" minlength="6" required>
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">+ Create Staff</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="panel-card-title">Department Staff Officers</h3>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Officer</th>
+                      <th>Department</th>
+                      <th>Workload</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-staff-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="panel-card-title">Registered Citizens</h3>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>Submitted Issues</th>
+                      <th>Joined</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-citizens-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Assign Complaint Modal -->
+  <div id="assign-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="assign-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="assign-modal-title">Assign Complaint to Department</h3>
+        <button id="close-assign-modal" type="button" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="assign-complaint-summary" class="modal-summary-box"></div>
+        <form id="assign-form">
+          <div class="form-group">
+            <label class="form-label" for="assign-dept-select">Department *</label>
+            <select id="assign-dept-select" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="assign-staff-select">Assign Staff Officer</label>
+            <select id="assign-staff-select" class="form-control">
+              <option value="">-- Any Officer in Department --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="assign-priority-select">Priority Level</label>
+            <select id="assign-priority-select" class="form-control">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="assign-remarks-input">Assignment Instructions / Remarks</label>
+            <textarea id="assign-remarks-input" class="form-control" rows="3" placeholder="e.g. Urgent inspection needed within 24 hours."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-assign-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" form="assign-form" class="btn btn-primary">Confirm Assignment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Details & Timeline Modal -->
+  <div id="details-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+    <div class="modal-dialog modal-dialog-large">
+      <div class="modal-header">
+        <h3 id="details-modal-title">Complaint Tracking & Audit Timeline</h3>
+        <button id="close-details-modal" type="button" class="modal-close-btn">&times;</button>
+      </div>
+      <div id="details-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <div id="details-modal-actions"></div>
+        <button id="close-details-footer-btn" type="button" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Demo DB Confirmation Modal -->
+  <div id="reset-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="reset-modal-title">Reset Demo Database?</h3>
+        <button id="close-reset-modal" type="button" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:0.75rem;">Kya aap poora SQLite database aur uploaded test photos ko fresh seed data par reset karna chahte hain?</p>
+        <p style="font-size:0.85rem;color:#ef4444;">⚠️ Isse sabhi naye users aur complaints reset hokar default 4 departments, 7 users, aur 6 sample complaints wapas aa jayenge.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-reset-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirm-reset-btn" type="button" class="btn btn-danger">Yes, Reset DB</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/adminApp.js"></script>
+</body>
+</html>

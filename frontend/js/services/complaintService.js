@@ -1,134 +1,203 @@
-import { storageService } from './storageService.js';
-import { CONFIG } from '../config.js';
+/**
+ * CivicConnect — Complaint, Department, Staff & Admin API Service
+ *
+ * Service Layer Pattern in action!
+ * Phase 1 talked to localStorage; Phase 2/3 cleanly swapped this exact layer
+ * to talk to the live REST API + SQLite database without coupling UI modules.
+ */
+
+import { apiRequest } from './apiClient.js';
+
+function toQueryString(params = {}) {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '' && v !== 'All') {
+      sp.set(k, String(v));
+    }
+  });
+  const str = sp.toString();
+  return str ? `?${str}` : '';
+}
 
 class ComplaintService {
-  constructor() {
-    this.complaints = storageService.loadComplaints();
+  async checkHealth() {
+    const res = await apiRequest('/health');
+    return res.ok ? { online: true, info: res.data } : { online: false, error: res.error };
   }
 
-  getAllComplaints() {
-    this.complaints = storageService.loadComplaints();
-    return [...this.complaints].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  async getDepartments() {
+    const res = await apiRequest('/departments');
+    if (!res.ok) return { success: false, error: res.error, data: [] };
+    return { success: true, data: res.data.data || [] };
   }
 
-  getComplaintById(id) {
-    if (!id) return null;
-    return this.complaints.find(c => c.id.toLowerCase() === id.trim().toLowerCase()) || null;
+  async getComplaints(filters = {}) {
+    const qs = toQueryString({
+      search: filters.query || filters.search || '',
+      category: filters.category || 'All',
+      status: filters.status || 'All',
+      priority: filters.priority || 'All',
+      departmentId: filters.departmentId || 'All',
+      mine: filters.mine ? 'true' : ''
+    });
+    const res = await apiRequest(`/complaints${qs}`);
+    if (!res.ok) return { success: false, error: res.error, offline: res.offline, data: [] };
+    return { success: true, data: res.data.data || [] };
   }
 
-  generateComplaintId() {
-    const currentYear = new Date().getFullYear();
-    let newId;
-    let attempts = 0;
-
-    do {
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      newId = `CC-${currentYear}-${randomNum}`;
-      attempts++;
-    } while (this.complaints.some(c => c.id === newId) && attempts < 100);
-
-    return newId;
+  async getDashboardStats(filters = {}) {
+    const qs = toQueryString({
+      mine: filters.mine ? 'true' : '',
+      departmentId: filters.departmentId || 'All'
+    });
+    const res = await apiRequest(`/complaints/stats${qs}`);
+    if (!res.ok) {
+      return {
+        success: false,
+        error: res.error,
+        data: { total: 0, pending: 0, assigned: 0, inProgress: 0, resolved: 0, rejected: 0 }
+      };
+    }
+    return { success: true, data: res.data.data };
   }
 
-  createComplaint(formData) {
-    const { title, category, location, description, photoUrl } = formData;
+  async getComplaintById(id) {
+    const res = await apiRequest(`/complaints/${encodeURIComponent(id)}`);
+    if (!res.ok) return { success: false, error: res.error, data: null };
+    return { success: true, data: res.data.data };
+  }
 
-    if (!title || typeof title !== 'string' || title.trim().length < 5) {
-      return { success: false, error: 'Complaint title kam se kam 5 characters ka hona chahiye.' };
-    }
-    if (title.trim().length > 100) {
-      return { success: false, error: 'Complaint title 100 characters se zyada nahi ho sakta.' };
-    }
+  async getStatusHistory(id) {
+    const res = await apiRequest(`/complaints/${encodeURIComponent(id)}/status-history`);
+    if (!res.ok) return { success: false, error: res.error, data: [] };
+    return { success: true, data: res.data.data || [] };
+  }
 
-    if (!category || !CONFIG.CATEGORIES.includes(category)) {
-      return { success: false, error: 'Kripya ek valid category select karein.' };
-    }
-
-    if (!location || typeof location !== 'string' || location.trim().length < 5) {
-      return { success: false, error: 'Location kam se kam 5 characters ki honi chahiye.' };
-    }
-    if (location.trim().length > 150) {
-      return { success: false, error: 'Location 150 characters se zyada nahi ho sakti.' };
-    }
-
-    if (!description || typeof description !== 'string' || description.trim().length < 10) {
-      return { success: false, error: 'Complaint description kam se kam 10 characters ki honi chahiye.' };
-    }
-    if (description.trim().length > 1000) {
-      return { success: false, error: 'Complaint description 1000 characters se zyada nahi ho sakti.' };
-    }
-
-    const newComplaint = {
-      id: this.generateComplaintId(),
-      title: title.trim(),
-      category: category.trim(),
-      location: location.trim(),
-      description: description.trim(),
-      status: CONFIG.STATUSES.PENDING,
-      createdAt: new Date().toISOString(),
-      photoUrl: photoUrl || null
-    };
-
-    const updatedComplaints = [newComplaint, ...this.complaints];
-
-    const saveResult = storageService.saveComplaints(updatedComplaints);
-    if (!saveResult.success) {
-      return { success: false, error: saveResult.error };
+  /**
+   * Creates a complaint using multipart/form-data when an image file is attached.
+   */
+  async createComplaint({ title, category, priority, location, description, photoFile }) {
+    let body;
+    if (photoFile) {
+      body = new FormData();
+      body.append('title', title);
+      body.append('category', category);
+      body.append('priority', priority || 'Medium');
+      body.append('location', location);
+      body.append('description', description);
+      body.append('photo', photoFile, photoFile.name || 'evidence.jpg');
+    } else {
+      body = { title, category, priority: priority || 'Medium', location, description };
     }
 
-    this.complaints = updatedComplaints;
+    const res = await apiRequest('/complaints', {
+      method: 'POST',
+      body
+    });
+    if (!res.ok) {
+      return { success: false, status: res.status, error: res.error };
+    }
+    return { success: true, complaint: res.data.data, message: res.data.message };
+  }
 
+  async assignComplaint(id, { departmentId, staffId, priority, remarks }) {
+    const res = await apiRequest(`/complaints/${encodeURIComponent(id)}/assign`, {
+      method: 'PATCH',
+      body: { departmentId, staffId: staffId || null, priority, remarks }
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, complaint: res.data.data, message: res.data.message };
+  }
+
+  async updateComplaintStatus(id, { status, remarks, resolutionPhotoFile }) {
+    let body;
+    if (resolutionPhotoFile) {
+      body = new FormData();
+      body.append('status', status);
+      body.append('remarks', remarks || '');
+      body.append('resolutionPhoto', resolutionPhotoFile, resolutionPhotoFile.name || 'resolution.jpg');
+    } else {
+      body = { status, remarks: remarks || '' };
+    }
+
+    const res = await apiRequest(`/complaints/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, complaint: res.data.data, message: res.data.message };
+  }
+
+  async deleteComplaint(id) {
+    const res = await apiRequest(`/complaints/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, message: res.data.message };
+  }
+
+  // --- Staff Queue ---
+  async getStaffComplaints(filters = {}) {
+    const qs = toQueryString({
+      search: filters.query || '',
+      status: filters.status || 'All',
+      priority: filters.priority || 'All',
+      assignedToMe: filters.assignedToMe ? 'true' : ''
+    });
+    const res = await apiRequest(`/staff/complaints${qs}`);
+    if (!res.ok) return { success: false, error: res.error, status: res.status, data: [] };
     return {
       success: true,
-      complaint: newComplaint
+      data: res.data.data || [],
+      stats: res.data.stats,
+      department: res.data.department
     };
   }
 
-  getDashboardStats() {
-    this.complaints = storageService.loadComplaints();
-    
-    return this.complaints.reduce(
-      (stats, complaint) => {
-        stats.total++;
-        if (complaint.status === CONFIG.STATUSES.PENDING) {
-          stats.pending++;
-        } else if (complaint.status === CONFIG.STATUSES.IN_PROGRESS) {
-          stats.inProgress++;
-        } else if (complaint.status === CONFIG.STATUSES.RESOLVED) {
-          stats.resolved++;
-        }
-        return stats;
-      },
-      { total: 0, pending: 0, inProgress: 0, resolved: 0 }
-    );
+  // --- Admin Endpoints ---
+  async getAdminOverview() {
+    const res = await apiRequest('/admin/overview');
+    if (!res.ok) return { success: false, error: res.error, status: res.status };
+    return { success: true, data: res.data.data };
   }
 
-  filterComplaints({ query = '', category = 'All', status = 'All' } = {}) {
-    this.complaints = storageService.loadComplaints();
-    const cleanQuery = query.trim().toLowerCase();
-
-    return this.complaints.filter(complaint => {
-      const matchesQuery = 
-        !cleanQuery ||
-        complaint.id.toLowerCase().includes(cleanQuery) ||
-        complaint.title.toLowerCase().includes(cleanQuery) ||
-        complaint.category.toLowerCase().includes(cleanQuery) ||
-        complaint.location.toLowerCase().includes(cleanQuery) ||
-        complaint.description.toLowerCase().includes(cleanQuery);
-
-      const matchesCategory = 
-        category === 'All' || complaint.category === category;
-
-      const matchesStatus = 
-        status === 'All' || complaint.status === status;
-
-      return matchesQuery && matchesCategory && matchesStatus;
-    }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  async getAdminUsers() {
+    const res = await apiRequest('/admin/users');
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, data: res.data.data || [] };
   }
 
-  resetDemoData() {
-    this.complaints = storageService.resetToSampleData();
-    return this.getAllComplaints();
+  async createDepartment(payload) {
+    const res = await apiRequest('/admin/departments', {
+      method: 'POST',
+      body: payload
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, data: res.data.data, message: res.data.message };
+  }
+
+  async createStaff(payload) {
+    const res = await apiRequest('/admin/staff', {
+      method: 'POST',
+      body: payload
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, data: res.data.data, message: res.data.message };
+  }
+
+  async updateStaff(staffId, payload) {
+    const res = await apiRequest(`/admin/staff/${staffId}`, {
+      method: 'PATCH',
+      body: payload
+    });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, message: res.data.message };
+  }
+
+  async resetDemoData() {
+    const res = await apiRequest('/admin/reset-demo', { method: 'POST' });
+    if (!res.ok) return { success: false, error: res.error };
+    return { success: true, message: res.data.message };
   }
 }
 

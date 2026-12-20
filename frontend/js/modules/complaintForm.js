@@ -1,5 +1,14 @@
+/**
+ * CivicConnect — Complaint Report Form Module (Real Backend Upload!)
+ *
+ * Validates required fields, accepts an optional JPG/PNG/WebP image (with
+ * mobile camera capture), compresses oversized images cleanly via Canvas,
+ * previews before submit, and uploads via `multipart/form-data` to the backend.
+ */
+
 import { CONFIG } from '../config.js';
 import { complaintService } from '../services/complaintService.js';
+import { compressImageToFile, showToast } from './uiUtils.js';
 
 export class ComplaintForm {
   constructor(options = {}) {
@@ -8,9 +17,11 @@ export class ComplaintForm {
     this.openModalBtn = document.getElementById('open-report-btn');
     this.closeModalBtn = document.getElementById('close-report-modal');
     this.cancelBtn = document.getElementById('cancel-report-btn');
+    this.submitBtn = document.getElementById('submit-report-btn');
 
     this.titleInput = document.getElementById('input-title');
     this.categorySelect = document.getElementById('input-category');
+    this.prioritySelect = document.getElementById('input-priority');
     this.locationInput = document.getElementById('input-location');
     this.descInput = document.getElementById('input-description');
     this.photoInput = document.getElementById('input-photo');
@@ -27,29 +38,27 @@ export class ComplaintForm {
     this.descError = document.getElementById('description-error');
     this.formAlert = document.getElementById('form-alert');
 
-    this.currentCompressedPhotoUrl = null;
+    this.currentPhotoFile = null;
+    this.currentPreviewUrl = null;
+    this.beforeOpen = options.beforeOpen || null;
     this.onSubmitSuccess = options.onSubmitSuccess || null;
-    this.showToast = options.showToast || null;
 
     this.initEvents();
   }
 
   initEvents() {
     if (this.openModalBtn) {
-      this.openModalBtn.addEventListener('click', () => this.openModal());
+      this.openModalBtn.addEventListener('click', () => {
+        if (this.beforeOpen && !this.beforeOpen()) return;
+        this.openModal();
+      });
     }
-    if (this.closeModalBtn) {
-      this.closeModalBtn.addEventListener('click', () => this.closeModal());
-    }
-    if (this.cancelBtn) {
-      this.cancelBtn.addEventListener('click', () => this.closeModal());
-    }
+    if (this.closeModalBtn) this.closeModalBtn.addEventListener('click', () => this.closeModal());
+    if (this.cancelBtn) this.cancelBtn.addEventListener('click', () => this.closeModal());
 
     if (this.modalEl) {
       this.modalEl.addEventListener('click', (e) => {
-        if (e.target === this.modalEl) {
-          this.closeModal();
-        }
+        if (e.target === this.modalEl) this.closeModal();
       });
     }
 
@@ -62,19 +71,15 @@ export class ComplaintForm {
     if (this.photoInput) {
       this.photoInput.addEventListener('change', (e) => this.handlePhotoSelect(e));
     }
-
     if (this.removePhotoBtn) {
       this.removePhotoBtn.addEventListener('click', () => this.clearPhoto());
     }
-
     if (this.formEl) {
       this.formEl.addEventListener('submit', (e) => this.handleSubmit(e));
     }
 
-    [this.titleInput, this.categorySelect, this.locationInput, this.descInput].forEach(input => {
-      if (input) {
-        input.addEventListener('input', () => this.clearFieldError(input));
-      }
+    [this.titleInput, this.categorySelect, this.locationInput, this.descInput].forEach((input) => {
+      if (input) input.addEventListener('input', () => this.clearFieldError(input));
     });
   }
 
@@ -101,7 +106,7 @@ export class ComplaintForm {
     if (!file) return;
 
     if (!CONFIG.ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase())) {
-      this.setPhotoError('Invalid file type! Sirf JPG, PNG ya WebP images hi allowed hain.');
+      this.setPhotoError('Invalid file type! Sirf JPG, PNG ya WebP images allowed hain.');
       this.clearPhoto();
       return;
     }
@@ -113,64 +118,31 @@ export class ComplaintForm {
     }
 
     try {
-      const compressedDataUrl = await this.resizeAndCompressImage(file);
-      this.currentCompressedPhotoUrl = compressedDataUrl;
+      const optimizedFile = await compressImageToFile(file, CONFIG.MAX_CANVAS_DIMENSION, CONFIG.CANVAS_QUALITY);
+      this.currentPhotoFile = optimizedFile;
 
-      if (this.previewImage) this.previewImage.src = compressedDataUrl;
-      if (this.previewName) this.previewName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+      if (this.currentPreviewUrl) URL.revokeObjectURL(this.currentPreviewUrl);
+      this.currentPreviewUrl = URL.createObjectURL(optimizedFile);
+
+      if (this.previewImage) this.previewImage.src = this.currentPreviewUrl;
+      if (this.previewName) {
+        const sizeKb = Math.round(optimizedFile.size / 1024);
+        this.previewName.textContent = `${file.name} (${sizeKb} KB ready to upload)`;
+      }
       if (this.previewContainer) this.previewContainer.classList.remove('hidden');
     } catch (err) {
-      console.error('Error processing image:', err);
+      console.error('Image preview error:', err);
       this.setPhotoError('Image process karne me error aaya. Kripya doosri photo chunein.');
       this.clearPhoto();
     }
   }
 
-  resizeAndCompressImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = (readerEvent) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = CONFIG.MAX_CANVAS_DIMENSION;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxDim) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            }
-          } else {
-            if (height > maxDim) {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const dataUrl = canvas.toDataURL('image/jpeg', CONFIG.CANVAS_QUALITY);
-          resolve(dataUrl);
-        };
-
-        img.onerror = () => reject(new Error('Invalid image data'));
-        img.src = readerEvent.target.result;
-      };
-
-      reader.onerror = () => reject(new Error('Failed to read file'));
-      reader.readAsDataURL(file);
-    });
-  }
-
   clearPhoto() {
-    this.currentCompressedPhotoUrl = null;
+    this.currentPhotoFile = null;
+    if (this.currentPreviewUrl) {
+      URL.revokeObjectURL(this.currentPreviewUrl);
+      this.currentPreviewUrl = null;
+    }
     if (this.photoInput) this.photoInput.value = '';
     if (this.previewContainer) this.previewContainer.classList.add('hidden');
     if (this.previewImage) this.previewImage.src = '';
@@ -178,14 +150,9 @@ export class ComplaintForm {
   }
 
   setPhotoError(msg) {
-    if (this.photoErrorEl) {
-      this.photoErrorEl.textContent = msg;
-      if (msg) {
-        this.photoErrorEl.classList.remove('hidden');
-      } else {
-        this.photoErrorEl.classList.add('hidden');
-      }
-    }
+    if (!this.photoErrorEl) return;
+    this.photoErrorEl.textContent = msg;
+    this.photoErrorEl.classList.toggle('hidden', !msg);
   }
 
   clearFieldError(input) {
@@ -209,40 +176,29 @@ export class ComplaintForm {
 
   validateForm() {
     let isValid = true;
-
     const titleVal = this.titleInput.value.trim();
-    if (!titleVal) {
-      this.showFieldError(this.titleInput, this.titleError, 'Complaint Title required hai.');
-      isValid = false;
-    } else if (titleVal.length < 5) {
+    if (titleVal.length < 5) {
       this.showFieldError(this.titleInput, this.titleError, 'Title kam se kam 5 characters ka hona chahiye.');
       isValid = false;
     }
 
     const catVal = this.categorySelect.value.trim();
-    if (!catVal || !CONFIG.CATEGORIES.includes(catVal)) {
-      this.showFieldError(this.categorySelect, this.categoryError, 'Kripya ek valid category select karein.');
+    if (!CONFIG.CATEGORIES.includes(catVal)) {
+      this.showFieldError(this.categorySelect, this.categoryError, 'Kripya valid category select karein.');
       isValid = false;
     }
 
     const locVal = this.locationInput.value.trim();
-    if (!locVal) {
-      this.showFieldError(this.locationInput, this.locationError, 'Location required hai.');
-      isValid = false;
-    } else if (locVal.length < 5) {
+    if (locVal.length < 5) {
       this.showFieldError(this.locationInput, this.locationError, 'Location kam se kam 5 characters ki honi chahiye.');
       isValid = false;
     }
 
     const descVal = this.descInput.value.trim();
-    if (!descVal) {
-      this.showFieldError(this.descInput, this.descError, 'Description required hai.');
-      isValid = false;
-    } else if (descVal.length < 10) {
-      this.showFieldError(this.descInput, this.descError, 'Description kam se kam 10 characters ka hona chahiye.');
+    if (descVal.length < 10) {
+      this.showFieldError(this.descInput, this.descError, 'Description kam se kam 10 characters ki honi chahiye.');
       isValid = false;
     }
-
     return isValid;
   }
 
@@ -254,41 +210,41 @@ export class ComplaintForm {
     }
   }
 
-  handleSubmit(e) {
+  async handleSubmit(e) {
     e.preventDefault();
-
     if (!this.validateForm()) {
       if (this.formAlert) {
-        this.formAlert.textContent = 'Kripya form ke sabhi required fields ko sahi se bharein.';
+        this.formAlert.textContent = 'Kripya form ke sabhi required fields sahi se bharein.';
         this.formAlert.className = 'form-alert form-alert-error';
         this.formAlert.classList.remove('hidden');
       }
       return;
     }
 
-    const complaintData = {
+    const originalText = this.submitBtn ? this.submitBtn.textContent : '';
+    if (this.submitBtn) {
+      this.submitBtn.disabled = true;
+      this.submitBtn.textContent = 'Submitting...';
+    }
+
+    const result = await complaintService.createComplaint({
       title: this.titleInput.value.trim(),
       category: this.categorySelect.value.trim(),
+      priority: this.prioritySelect ? this.prioritySelect.value : 'Medium',
       location: this.locationInput.value.trim(),
       description: this.descInput.value.trim(),
-      photoUrl: this.currentCompressedPhotoUrl
-    };
+      photoFile: this.currentPhotoFile
+    });
 
-    const result = complaintService.createComplaint(complaintData);
+    if (this.submitBtn) {
+      this.submitBtn.disabled = false;
+      this.submitBtn.textContent = originalText || 'Submit Complaint';
+    }
 
     if (result.success) {
       this.closeModal();
-
-      if (this.showToast) {
-        this.showToast(
-          `Complaint successfully registered! Assigned ID: ${result.complaint.id}`,
-          'success'
-        );
-      }
-
-      if (this.onSubmitSuccess) {
-        this.onSubmitSuccess(result.complaint);
-      }
+      showToast(result.message || `Complaint registered! ID: ${result.complaint.id}`, 'success');
+      if (this.onSubmitSuccess) this.onSubmitSuccess(result.complaint);
     } else {
       if (this.formAlert) {
         this.formAlert.textContent = result.error || 'Complaint save karne me error aaya.';
@@ -302,11 +258,9 @@ export class ComplaintForm {
     if (this.formEl) this.formEl.reset();
     this.clearPhoto();
     this.setPhotoError('');
-
-    [this.titleInput, this.categorySelect, this.locationInput, this.descInput].forEach(input => {
+    [this.titleInput, this.categorySelect, this.locationInput, this.descInput].forEach((input) => {
       if (input) this.clearFieldError(input);
     });
-
     if (this.formAlert) {
       this.formAlert.textContent = '';
       this.formAlert.classList.add('hidden');

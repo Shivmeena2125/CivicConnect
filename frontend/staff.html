@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CivicConnect — Department Staff Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <!-- Staff Sidebar -->
+    <aside id="app-sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">👷</span>
+          <div>
+            <div class="brand-name">CivicConnect</div>
+            <span class="brand-badge">Staff Portal</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Connected Portals</div>
+        <a href="./index.html" data-portal-link="citizen" class="nav-item">
+          <span>📊</span><span>Citizen Dashboard</span>
+        </a>
+        <a href="./admin.html" data-portal-link="admin" class="nav-item">
+          <span>🛡️</span><span>Admin Portal</span>
+        </a>
+        <a href="./staff.html" data-portal-link="staff" class="nav-item active">
+          <span>👷</span><span>Staff Portal</span>
+          <span class="nav-badge nav-badge-live">Live</span>
+        </a>
+        <hr class="nav-divider">
+        <a href="./login.html" data-portal-link="login" class="nav-item">
+          <span>🔐</span><span>Switch Account</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-indicator">
+          <span id="backend-status-dot" class="pulsing-dot"></span>
+          <span id="backend-status-text">Checking backend...</span>
+        </div>
+        <button id="staff-refresh-btn" type="button" class="btn-sidebar-reset">
+          <span>🔄</span> Refresh Queue
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle navigation menu">☰</button>
+          <div class="header-title">Department Field Work Queue</div>
+        </div>
+        <div class="header-right">
+          <div id="user-header-area" class="header-user-area"></div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <!-- Auth Gate -->
+        <div id="staff-auth-gate" class="auth-gate hidden"></div>
+
+        <!-- Protected Staff Workspace -->
+        <div id="staff-workspace" class="hidden">
+          <section class="page-intro">
+            <h1 id="staff-dept-title" class="page-title">Department Work Queue</h1>
+            <p id="staff-dept-subtitle" class="page-subtitle">Update grievance status, record field remarks, and upload resolution proof photos.</p>
+          </section>
+
+          <div class="view-tabs">
+            <button id="tab-dept-all" type="button" class="view-tab active">All Department Tasks</button>
+            <button id="tab-assigned-me" type="button" class="view-tab">Directly Assigned to Me</button>
+          </div>
+
+          <section class="stats-grid stats-grid-5">
+            <div class="stat-card stat-card-total">
+              <div class="stat-content">
+                <span class="stat-label">Dept Total</span>
+                <span id="stat-total" class="stat-number">0</span>
+              </div>
+              <div class="stat-icon">📋</div>
+            </div>
+            <div class="stat-card stat-card-assigned">
+              <div class="stat-content">
+                <span class="stat-label">Assigned</span>
+                <span id="stat-assigned" class="stat-number">0</span>
+              </div>
+              <div class="stat-icon">📥</div>
+            </div>
+            <div class="stat-card stat-card-inprogress">
+              <div class="stat-content">
+                <span class="stat-label">In Progress</span>
+                <span id="stat-inprogress" class="stat-number">0</span>
+              </div>
+              <div class="stat-icon">⚙️</div>
+            </div>
+            <div class="stat-card stat-card-resolved">
+              <div class="stat-content">
+                <span class="stat-label">Resolved</span>
+                <span id="stat-resolved" class="stat-number">0</span>
+              </div>
+              <div class="stat-icon">✅</div>
+            </div>
+            <div class="stat-card stat-card-rejected">
+              <div class="stat-content">
+                <span class="stat-label">Rejected</span>
+                <span id="stat-rejected" class="stat-number">0</span>
+              </div>
+              <div class="stat-icon">❌</div>
+            </div>
+          </section>
+
+          <section class="filter-section">
+            <div class="filter-bar">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input id="staff-search-input" type="text" class="search-input" placeholder="Search assigned tasks by ID, title, or location...">
+              </div>
+              <div class="filter-group">
+                <select id="staff-filter-status" class="filter-select">
+                  <option value="All">All Statuses</option>
+                  <option value="Assigned">Assigned</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+                <select id="staff-filter-priority" class="filter-select">
+                  <option value="All">All Priorities</option>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+                <button id="staff-clear-filters-btn" type="button" class="btn btn-secondary btn-sm">Clear</button>
+              </div>
+            </div>
+            <div class="filter-status-row">
+              <span id="staff-results-count">Loading tasks...</span>
+              <span>Sorted by Priority (Critical → Low)</span>
+            </div>
+          </section>
+
+          <div id="staff-queue-container" class="complaint-grid"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Update Status Modal (with optional Resolution Proof Photo Upload) -->
+  <div id="status-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="status-modal-title">Update Grievance Status</h3>
+        <button id="close-status-modal" type="button" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="status-form-alert" class="form-alert form-alert-error hidden" role="alert"></div>
+        <div id="status-complaint-summary" class="modal-summary-box"></div>
+
+        <form id="status-update-form">
+          <div class="form-group">
+            <label class="form-label" for="staff-new-status">New Status *</label>
+            <select id="staff-new-status" class="form-control" required>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress (Work Started)</option>
+              <option value="Resolved">Resolved (Issue Fixed)</option>
+              <option value="Rejected">Rejected (Invalid / Duplicate)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="staff-remarks-input">
+              Official Remark / Action Taken <small>(Required for Resolved & Rejected)</small>
+            </label>
+            <textarea id="staff-remarks-input" class="form-control" rows="3" placeholder="e.g. Pothole filled and hot-mix asphalt laid. Road safe for traffic."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Resolution Proof Photo <small>(Optional — JPG, PNG, WebP up to 2MB)</small></label>
+            <div class="photo-upload-box">
+              <input type="file" id="resolution-photo-input" class="file-input" accept="image/jpeg,image/png,image/webp,image/jpg" capture="environment">
+              <label for="resolution-photo-input" class="photo-upload-label">
+                <span class="photo-upload-icon">📸</span>
+                <span class="photo-upload-title">Upload completed work proof photo</span>
+                <small class="form-hint">Visible immediately to Citizen & Admin</small>
+              </label>
+            </div>
+            <span id="res-photo-error" class="field-error hidden"></span>
+
+            <div id="res-photo-preview-container" class="photo-preview-card hidden">
+              <img id="res-photo-preview-img" src="" alt="Resolution proof preview" class="photo-preview-thumb">
+              <div class="photo-preview-info">
+                <span id="res-photo-preview-name" class="photo-preview-name"></span>
+                <small class="form-hint">Ready to upload</small>
+              </div>
+              <button type="button" id="remove-res-photo-btn" class="btn-remove-photo">Remove</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-status-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="submit-status-btn" type="submit" form="status-update-form" class="btn btn-primary">Save Status Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Details Modal -->
+  <div id="details-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+    <div class="modal-dialog modal-dialog-large">
+      <div class="modal-header">
+        <h3 id="details-modal-title">Complaint Tracking & Audit Timeline</h3>
+        <button id="close-details-modal" type="button" class="modal-close-btn">&times;</button>
+      </div>
+      <div id="details-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <div id="details-modal-actions"></div>
+        <button id="close-details-footer-btn" type="button" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/staffApp.js"></script>
+</body>
+</html>
