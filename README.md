@@ -1,5 +1,7 @@
-# 🏛️ CivicConnect v2.0 — Smart Public Issue Reporting & Resolution System
+## Live Demo
 
+[Open CivicConnect Website](https://civicconnect-e6lg.onrender.com)
+# 🏛️ CivicConnect v2.0 — Smart Public Issue Reporting & Resolution System
 **Complete Full-Stack Project: Citizen Dashboard + Admin Portal + Department Staff Portal + Live REST API Backend + SQLite Database + Disk Photo Uploads + JWT Auth & RBAC**
 
 Zero external npm installs required — runs out of the box using **Node.js v24 built-in modules** (`node:http`, `node:sqlite`, `node:crypto`, `node:fs`) and **HTML5 / CSS3 / Vanilla JavaScript ES6+ Modules**.
