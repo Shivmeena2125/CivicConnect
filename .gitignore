@@ -23,3 +23,28 @@ backend/db/.jwt-secret
 backend/uploads/*
 !backend/uploads/.gitkeep
 !backend/uploads/sample-*.svg
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build files
+dist/
+build/
+
+# Temporary files
+*.tmp
+*.temp
